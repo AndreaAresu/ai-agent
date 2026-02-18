@@ -8,6 +8,7 @@ from google.genai import types
 def main():
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
 
     try: 
@@ -18,16 +19,19 @@ def main():
         raise RuntimeError('api key not found')
 
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
-    generate_content(client, messages)
+    generate_content(client, messages, args)
 
-def generate_content(client, messages):
+def generate_content(client, messages, args):
     try: 
         response = client.models.generate_content(
             model='gemini-2.5-flash', 
             contents=messages,
             )
-        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+            print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+
         print(f'Response: {response.text}')
     except: 
         raise RuntimeError('api request failed')

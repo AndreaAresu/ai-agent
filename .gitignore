@@ -11,3 +11,5 @@ wheels/
 
 # API KEYS
 .env
+
+calculator
