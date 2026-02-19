@@ -6,7 +6,7 @@ from google import genai
 from google.genai import types
 
 from prompts import SYSTEM_PROMPT
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def main():
     parser = argparse.ArgumentParser(description="Chatbot")
@@ -25,6 +25,7 @@ def main():
     generate_content(client, messages, args)
 
 def generate_content(client, messages, args):
+    function_results = []
     try: 
         response = client.models.generate_content(
             model='gemini-2.5-flash', 
@@ -36,12 +37,19 @@ def generate_content(client, messages, args):
             print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
             print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-        conversation = response.function_calls
-        if conversation:
-            for element in conversation:
-                print(f"Calling function: {element.name}({element.args})")
-        else: 
-            print(f'Response: {response.text}')
+        if not response.function_calls:
+            print("Response:")
+            print(response.text)
+            return
+
+        for function_call in response.function_calls:
+            function_call_result = call_function(function_call, verbose=args.verbose)
+            if not function_call_result.parts: raise Exception('Error: in call_function()')
+            if not function_call_result.parts[0].function_response: raise Exception('Error: .function_response is None')
+            if not function_call_result.parts[0].function_response.response: raise Exception('Error: .function_response.response is None')
+            function_results.append(function_call_result.parts[0])
+            if args.verbose: print(f"-> {function_call_result.parts[0].function_response.response}")
+
     except: 
         raise RuntimeError('api request failed')
     
