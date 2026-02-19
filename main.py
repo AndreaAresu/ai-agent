@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 from prompts import SYSTEM_PROMPT
+from call_function import available_functions
 
 def main():
     parser = argparse.ArgumentParser(description="Chatbot")
@@ -28,14 +29,19 @@ def generate_content(client, messages, args):
         response = client.models.generate_content(
             model='gemini-2.5-flash', 
             contents=messages,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+            config=types.GenerateContentConfig(tools=[available_functions], system_instruction=SYSTEM_PROMPT)
             )
         if args.verbose:
             print(f"User prompt: {args.user_prompt}")
             print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
             print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-        print(f'Response: {response.text}')
+        conversation = response.function_calls
+        if conversation:
+            for element in conversation:
+                print(f"Calling function: {element.name}({element.args})")
+        else: 
+            print(f'Response: {response.text}')
     except: 
         raise RuntimeError('api request failed')
     
