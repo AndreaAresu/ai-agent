@@ -26,6 +26,7 @@ def main():
 
 def generate_content(client, messages, args):
     function_results = []
+
     try: 
         response = client.models.generate_content(
             model='gemini-2.5-flash', 
@@ -43,12 +44,16 @@ def generate_content(client, messages, args):
             return
 
         for function_call in response.function_calls:
-            function_call_result = call_function(function_call, verbose=args.verbose)
-            if not function_call_result.parts: raise Exception('Error: in call_function()')
-            if not function_call_result.parts[0].function_response: raise Exception('Error: .function_response is None')
-            if not function_call_result.parts[0].function_response.response: raise Exception('Error: .function_response.response is None')
-            function_results.append(function_call_result.parts[0])
-            if args.verbose: print(f"-> {function_call_result.parts[0].function_response.response}")
+            result = call_function(function_call, verbose=args.verbose)
+            if (not result.parts
+                or not result.parts[0].function_response 
+                or not result.parts[0].function_response.response
+            ):
+                raise RuntimeError(f"Empty function response for {function_call.name}")
+            
+            if args.verbose: print(f"-> {result.parts[0].function_response.response}")
+
+            function_results.append(result.parts[0])
 
     except: 
         raise RuntimeError('api request failed')
